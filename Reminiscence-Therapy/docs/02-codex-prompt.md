@@ -2,6 +2,7 @@
 # Reminiscence Therapy (회상 치료) — 최종 통합 AI 제작 프롬프트 v1.2
 
 # 커밋 테스트
+# 커밋 테스트
 
 아래 내용을 AI 코딩 도구(Codex, Google Antigravity 등)에 전달하고 `01-game-design.md`, `03-asset-manifest.md`, `04-audio-design.md` 및 실제 보유 에셋을 함께 제공하세요. 이 파일은 실행 지시문이며, 더 자세한 스토리·대사·콘티·검수 기준은 동봉 기획서에서 참조합니다. 제작 범위가 전체 본편이 아니라 일부 단계인 경우에는 아래 단계 선택만 수정하면 됩니다.
 
