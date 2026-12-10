@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d12">
+  <meta name="description" content="회상 치료. CCTV와 순찰 수첩으로 누군가 남긴 흔적을 따라가는 이야기.">
+  <title>Reminiscence Therapy · 회상 치료</title>
+  <link rel="icon" href="./images/notebook.png" type="image/png">
+  <link rel="preload" href="./images/start-screen-background.png" as="image">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="module" src="./js/script.js"></script>
+</head>
+<body>
+  <main id="viewport" aria-label="회상 치료">
+    <div id="stage">
+      <div id="world">
+        <div id="pictures" class="layer" aria-hidden="true"></div>
+        <div id="scene" class="layer"></div>
+        <div id="hud" aria-label="게임 메뉴"></div>
+      </div>
+      <div id="subtitle" role="status" aria-live="polite"></div>
+      <div id="modal" class="layer" hidden></div>
+      <div id="curtain" class="layer" aria-hidden="true"></div>
+      <div id="loading" class="layer" role="status" hidden><span>장면을 불러오는 중…</span></div>
+      <noscript>게임을 시작하려면 브라우저에서 JavaScript를 켜 주세요.</noscript>
+    </div>
+  </main>
+</body>
+</html>
