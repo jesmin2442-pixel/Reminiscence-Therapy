@@ -312,7 +312,7 @@ class Game {
         this.ui.scene.append(plaque);
       }
       if (step.arrow) {
-        const arrow = icon(`arrow-${step.direction}`, step.label, () => this.navigate(step.target), 38 * .45);
+        const arrow = icon(`arrow-${step.direction}`, step.label, () => this.navigate(step.target), 18.81);
         arrow.classList.add('direction');
         arrow.dataset.action = `arrow-${step.target}`;
         this.ui.scene.append(at(arrow, step.arrow));
