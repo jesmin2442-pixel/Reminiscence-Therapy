@@ -61,6 +61,33 @@ def assert_actor(page, x, y):
     }""", arg=[x, y])
 
 
+def verify_home_reminders(page):
+    objects = [
+        (220, 1015), (528, 884), (1100, 970), (877, 120), (1285, 204),
+        (1405, 147), (1740, 1010), (1430, 1030), (1293, 729),
+    ]
+    subtitle = page.locator("#subtitle")
+    actor = page.locator(".actor")
+    position = actor.get_attribute("style")
+    clicks = len(objects) + 1
+    page.evaluate("""() => {
+      const subtitle = document.querySelector('#subtitle');
+      window.reminderReads = 0;
+      const observer = new MutationObserver(() => {
+        if (subtitle.textContent === '출근해야 됩니다') window.reminderReads++;
+      });
+      observer.observe(subtitle, {childList:true});
+      window.stopReminderObserver = () => observer.disconnect();
+    }""")
+    for i, coordinates in enumerate([*objects, objects[0]], 1):
+        point(page, *coordinates)
+        page.wait_for_function("(count) => window.reminderReads === count", arg=i)
+        expect(subtitle).to_have_text("출근해야 됩니다")
+    assert page.evaluate("window.reminderReads") == clicks
+    page.evaluate("window.stopReminderObserver()")
+    assert actor.get_attribute("style") == position
+
+
 def verify_home_revision(page):
     door = (1868, 780)
     label(page, "게임 시작").click()
@@ -73,6 +100,7 @@ def verify_home_revision(page):
         style.backgroundColor === 'rgba(0, 0, 0, 0.7)' &&
         style.padding === '23px 38px' && style.fontSize === '31px';
     }""")
+    verify_home_reminders(page)
     point(page, *door)
     say(page, "아직 챙기실 물건이")
     assert_actor(page, 571, 464)
@@ -107,6 +135,8 @@ def verify_home_revision(page):
     click(page, "home_notebook")
     say(page, "순찰 수첩을 챙겼습니다.")
     scene(page, "home")
+    verify_home_reminders(page)
+    say(page, "순찰 수첩을 챙겼습니다.")
     point(page, 323, 921)
     assert_actor(page, 323, 921)
     archive(page, "lower-opening-traversed")
