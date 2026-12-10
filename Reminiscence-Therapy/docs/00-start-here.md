@@ -4,7 +4,7 @@
 
 ## 다른 AI / Codex에게 보낼 요청문 (복사해서 사용)
 
-첨부한 `docs/01-game-design.md`, `docs/02-codex-prompt.md`, `docs/03-asset-manifest.md`는 제가 기획한 《Reminiscence Therapy(회상 치료)》의 최종 확정 제작 명세입니다. 세 문서를 처음부터 끝까지 읽고 게임의 의도, 스토리, 개연성, 무드, 화면 흐름 및 실제 조작 규칙을 그대로 구현해 주세요. 이전 발표 자료나 오래된 게임 규칙, 예시 이미지와 충돌하면 최신 v1.2 문서를 우선해 주세요.
+첨부한 `docs/01-game-design.md`, `docs/02-codex-prompt.md`, `docs/03-asset-manifest.md`는 제가 기획한 《Reminiscence Therapy(회상 치료)》의 최종 확정 제작 명세입니다. 세 문서를 처음부터 끝까지 읽고 게임의 의도, 스토리, 개연성, 무드, 화면 흐름 및 실제 조작 규칙을 그대로 구현해 주세요. 이전 발표 자료나 오래된 게임 규칙, 예시 이미지와 충돌하면 최신 v1.2 문서를 우선해 주세요.....
 
 `Reminiscence-Therapy` 폴더 안에 실제로 `index.html`, `css/style.css`, `js/script.js` 및 기능별 JS 모듈, `images/`, `audio/`, `fonts/`, `docs/`, `README.md`를 구성해 주세요. 구체적인 트리와 각 에셋의 경로는 문서에 정리되어 있습니다. 파일과 폴더명은 영어와 숫자, 하이픈을 사용해 가급적 소문자로 통일하고, 한글이나 공백을 사용하지 마세요. 상대 경로로 연결하고 기존 자료는 삭제하지 마세요. 폴더 구조의 설명만 제공하지 말고 실제 파일을 만들어 주세요.
 
