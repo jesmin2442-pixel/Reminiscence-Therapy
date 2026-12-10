@@ -150,6 +150,12 @@ p, h1, h2, h3 { margin: 0; word-break: keep-all; overflow-wrap: break-word; }
   letter-spacing: .025em;
 }
 
+#subtitle, .zoom-line {
+  padding: 23px 38px;
+  background-color: rgb(0 0 0 / 70%);
+  color: #fff;
+}
+
 #subtitle {
   position: absolute;
   z-index: 5;
@@ -161,8 +167,6 @@ p, h1, h2, h3 { margin: 0; word-break: keep-all; overflow-wrap: break-word; }
   align-items: baseline;
   max-width: 1430px;
   width: max-content;
-  padding: 11px 22px 13px;
-  background: #000;
   text-align: center;
   pointer-events: none;
   opacity: 0;
@@ -340,7 +344,7 @@ p, h1, h2, h3 { margin: 0; word-break: keep-all; overflow-wrap: break-word; }
 .full-dialog > .button { position: absolute; left: 50%; bottom: 39px; translate: -50% 0; }
 .zoom-frame { position: absolute; inset: 114px 470px 176px; display: grid; place-items: center; }
 .zoom-frame .art-crop { position: relative; }
-.zoom-line { position: absolute; bottom: 59px; left: 50%; translate: -50%; padding: 12px 18px; background: #000; font-size: 30px; }
+.zoom-line { position: absolute; bottom: 59px; left: 50%; translate: -50%; font-size: 30px; }
 
 .book-dialog { position: relative; width: 1400px; height: 787.5px; color: #242b2d; }
 .book-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
