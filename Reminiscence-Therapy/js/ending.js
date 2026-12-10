@@ -5,6 +5,8 @@ import { OPENING_ITEMS } from './hotspots.js';
 import { pickUp, travelFrames, Walker } from './opening.js';
 import { el, image } from './ui.js';
 
+const BAD_EXTRA = 500;
+
 function card(game, kind) {
   const ending = ENDINGS[kind];
   const panel = el('section', 'ending-card');
@@ -19,7 +21,7 @@ export async function playBad(game) {
   game.audio.cameraOpen(false);
   game.audio.setMode('silence');
   game.audio.play('bad-fade');
-  await game.ui.veil(1, 840);
+  await game.ui.veil(1, 840 + BAD_EXTRA);
   await game.require([...scenePaths(SCENES.home), PHYSICAL_NOTEBOOK.path, ...travelFrames]);
   game.setArtwork(SCENES.home);
   const notebook = image(PHYSICAL_NOTEBOOK.path, 'aligned-layer scene-background');
@@ -27,25 +29,26 @@ export async function playBad(game) {
   const walker = new Walker('home', game.ui.pictures, game.audio);
   game.walker = walker;
   game.audio.setMode('bad');
-  game.audio.music('main', { level: .66, fade: .8, restart: true });
-  await game.ui.veil(0, 780);
+  game.audio.music('main', { level: .66, fade: 1.3, restart: true });
+  await game.ui.veil(0, 780 + BAD_EXTRA);
   game.ui.caption('슬슬 출근할 시간이군.');
   game.audio.play('cloth-rustle');
   const items = OPENING_ITEMS.home;
-  await walker.move(items.find(item => item.id === 'home_notebook').at, 335);
-  await pickUp(game, walker, () => notebook.remove());
+  // Each of the two measured routes takes half a second longer at these speeds.
+  await walker.move(items.find(item => item.id === 'home_notebook').at, 258);
+  await pickUp(game, walker, () => notebook.remove(), BAD_EXTRA);
   game.ui.caption('');
-  await walker.move(items.find(item => item.id === 'home_door').at, 335);
+  await walker.move(items.find(item => item.id === 'home_door').at, 272);
   game.audio.play('door-handle');
-  await game.wait(180);
+  await game.wait(180 + BAD_EXTRA);
   game.audio.play('door-open');
-  await game.ui.veil(1, 760);
+  await game.ui.veil(1, 760 + BAD_EXTRA);
   card(game, 'bad');
-  await game.ui.veil(0, 420);
-  await game.wait(3300);
-  game.audio.music(null, { fade: .55 });
-  await game.ui.veil(1, 580);
-  await game.title(true);
+  await game.ui.veil(0, 420 + BAD_EXTRA);
+  await game.wait(3300 + BAD_EXTRA);
+  game.audio.music(null, { fade: 1.05 });
+  await game.ui.veil(1, 580 + BAD_EXTRA);
+  await game.title(640 + BAD_EXTRA);
 }
 
 export const hospitalPaths = () => Object.values(HOSPITAL).flatMap(scenePaths);
@@ -95,5 +98,5 @@ export async function playTrue(game) {
   await game.wait(5100);
   game.audio.music(null, { fade: .65 });
   await game.ui.veil(1, 680);
-  await game.title(true);
+  await game.title(640);
 }

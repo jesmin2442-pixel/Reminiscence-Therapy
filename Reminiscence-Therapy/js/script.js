@@ -62,7 +62,7 @@ class Game {
     if (this.state.modal === 'settings' && document.fullscreenElement) return;
     event.preventDefault();
     if (this.cancelConfirmation) this.cancelConfirmation();
-    else this.closeModal();
+    else if (this.state.modal !== 'notebook') this.closeModal();
   }
 
   async require(paths) {
@@ -128,7 +128,7 @@ class Game {
     this.ui.pictures.replaceChildren(...sceneArt(scene));
   }
 
-  async title(fromEnding = false) {
+  async title(revealMs = 0) {
     this.walker?.cancel();
     this.walker = null;
     this.state = createSession();
@@ -139,7 +139,7 @@ class Game {
     this.#bootstrap = false;
     await this.require(scenePaths(SCENES.start));
     this.renderScene();
-    if (fromEnding) await this.ui.veil(0, 640);
+    if (revealMs) await this.ui.veil(0, revealMs);
     this.unlock();
     this.warm([...HOME_PATHS.slice(0, 3), ...HUD_PATHS, ...HOME_PATHS.slice(3)]);
   }
@@ -568,9 +568,9 @@ class Game {
     this.ui.showModal(this.book(choice === 'keep' ? null : slot), { preserveFocus: true });
     if (choice !== 'keep') await this.wait(choice === 'save' ? 800 : 520);
     this.ui.modal.inert = false;
+    this.objective();
     this.unlock();
-    this.closeModal(false);
-    this.renderScene();
+    this.ui.focusModal();
     this.warmPatrol();
   }
 

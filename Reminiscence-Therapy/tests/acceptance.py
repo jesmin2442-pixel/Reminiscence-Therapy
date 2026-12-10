@@ -7,7 +7,7 @@ import sys
 
 from playwright.sync_api import expect, sync_playwright
 
-from playthrough import archive, click, label, live_art, opening, point, say, scene, stage
+from playthrough import CORE, archive, click, label, live_art, opening, point, say, scene, stage
 
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000/"
 AUDIO_PROBE = """(() => {
@@ -213,11 +213,11 @@ def main():
         label(page, "CCTV 비교").click()
         archive(page, "compare-letterboxed")
         label(page, "닫기").click()
-        point(page, 1796, 954)
+        point(page, *CORE[1])
         live_art(page, "memory-01-cut01.png")
         page.wait_for_function("audioStarts.some(path => path.endsWith('/memory-theme.mp3'))")
         assert 0 <= max(page.evaluate("levels()")) < 1
-        say(page, "수첩에 기록해 주세요.")
+        expect(page.locator("#subtitle")).to_contain_text("수첩에 기록해 주세요.", timeout=20000)
         label(page, "설정").click()
         label(page, "타이틀로 돌아가기").click()
         label(page, "취소").click()

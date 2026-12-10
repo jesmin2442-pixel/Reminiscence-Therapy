@@ -60,6 +60,7 @@ assert.equal(pairs, 10);
 
 for (const [room, items] of Object.entries(ROOM_ITEMS)) {
   assert.equal(items.filter(item => item.core).length, 1);
+  assert.equal(items.filter(item => item.repeatLine === '아무 문제도 없군.').length, room === 'r04' ? 10 : 4);
   const targets = ROOM_DOORS[room] ? [...items, { id: 'door', polygon: ROOM_DOORS[room] }] : items;
   for (let y = 0; y <= 1080; y += 4) {
     for (let x = 0; x <= 1920; x += 4) {

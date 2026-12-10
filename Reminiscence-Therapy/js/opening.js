@@ -251,15 +251,16 @@ export class Walker {
   };
 }
 
-export async function pickUp(game, walker, onLift) {
+export async function pickUp(game, walker, onLift, extraMs = 0) {
   walker.idle('front');
+  const extraPerFrame = extraMs / PICKUP.frames.length;
   for (let i = 0; i < PICKUP.frames.length; i++) {
     walker.pose(PICKUP, i);
     if (i === 2) {
       onLift();
       game.audio.play('notebook-pickup');
     }
-    await game.wait(i === 0 ? 120 : 155);
+    await game.wait((i === 0 ? 120 : 155) + extraPerFrame);
   }
   walker.idle();
 }

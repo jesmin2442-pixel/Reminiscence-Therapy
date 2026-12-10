@@ -49,7 +49,7 @@ export const CAN_ON_CART = {
 
 export const ROOMS = {
   r01: room('r01', '물품 보관실', 4, 'h05',
-    scene('patrol-room-01-actual'), scene('patrol-room-01-actual', CAN_ON_CART)),
+    scene('cctv-room-01'), scene('patrol-room-01-actual', CAN_ON_CART)),
   r02: room('r02', '직원실', 6, 'h02', scene('patrol-room-02-actual'), scene('cctv-room-02')),
   r03: room('r03', '직원 휴게실', 13, 'h03',
     scene('patrol-room-03-actual'), scene('cctv-room-03'), scene('cctv-room-03-updated')),
@@ -88,11 +88,12 @@ export const GUIDES = {
 export const REPEAT = '이런 물건도 있었군.';
 export const MEMO_TEXT = '오늘 내가 한 일. 기억이 나지 않으면 잠시 멈추고 확인하기. 잊어버렸다고 해서 없었던 일은 아니니까. 나에게.';
 
+const CUT_LENGTHS = [3800, 3800, 3800, 2800];
 const memory = (id, title, icon, text, lines, doctor, sfx, ambient = null) => ({
   id, title, illustration: png(icon), text, doctor, ambient,
   cuts: lines.map((line, index) => ({
     scene: scene(`memory-${id.slice(1)}-cut0${index + 1}`),
-    line, duration: index === 3 ? 1000 : 2000,
+    line, duration: CUT_LENGTHS[index],
     sound: sfx[index],
   })),
 });

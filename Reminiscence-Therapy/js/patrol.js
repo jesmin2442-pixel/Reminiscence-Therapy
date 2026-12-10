@@ -22,7 +22,7 @@ function checkItem(game, item) {
     return;
   }
   if (item.sound) game.audio.play(item.sound);
-  const line = result === 'repeat' ? REPEAT : item.line;
+  const line = result === 'repeat' ? item.repeatLine ?? REPEAT : item.line;
   game.ui.say(line);
   if (item.closeup) game.closeup(item, line);
 }

@@ -362,8 +362,23 @@ p, h1, h2, h3 { margin: 0; word-break: keep-all; overflow-wrap: break-word; }
 .zoom-frame .art-crop { position: relative; }
 .zoom-line { position: absolute; bottom: 59px; left: 50%; translate: -50%; font-size: 30px; }
 
+#modal:has(> .book-dialog) { background: #080c1148; }
 .book-dialog { position: relative; width: 1400px; height: 787.5px; color: #242b2d; }
-.book-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.book-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* Follow the cover of notebook-open.png and leave its white margin outside. */
+  clip-path: polygon(
+    3.44% 93.33%, 6.15% 15.74%, 5.94% 11.02%, 6.67% 3.06%, 12.03% 3.61%,
+    43.54% 3.24%, 50.21% 4.26%, 56.35% 3.06%, 86.30% 2.87%, 92.40% 2.31%,
+    93.33% 2.69%, 96.15% 81.30%, 96.35% 81.76%, 96.41% 94.63%, 95.36% 94.44%,
+    91.72% 95.09%, 76.98% 94.91%, 68.28% 95.56%, 60.47% 95.09%, 43.96% 95.74%,
+    9.95% 95.19%, 8.80% 95.56%, 6.51% 95.00%, 4.27% 95.09%, 3.54% 94.35%
+  );
+}
 .book-dialog .close { position: absolute; top: 8px; right: 11px; color: #e7f0ec; }
 .book-page { position: absolute; top: 104px; width: 440px; bottom: 87px; }
 .book-left { left: 228px; }

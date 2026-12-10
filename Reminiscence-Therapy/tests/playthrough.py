@@ -26,9 +26,16 @@ RETURN = {
     4: ["arrow-h04", "arrow-h01"],
     5: ["arrow-h05", "arrow-h02", "arrow-h01"],
 }
-CORE = {1: (1796, 954), 2: (683, 755), 3: (589, 395), 4: (405, 996), 5: (1185, 370)}
+CORE = {1: (111, 592), 2: (683, 755), 3: (589, 395), 4: (984, 716), 5: (1185, 370)}
 CAM = {1: 4, 2: 6, 3: 13, 4: 17, 5: 20}
 CUT = "memory-{number:02d}-cut{cut:02d}.png"
+CAPTIONS = {
+    1: ["회사 다닐 만하니?", "회사 다닐 만하니?", "아까 말씀드렸잖아요…", ""],
+    2: ["분명 여기 뒀는데…", "아까 거실에 두셨어요.", "내가…?", ""],
+    3: ["물통을 갈아야겠군.", "", "아까 직접 갈아 놓으셨잖아요.", ""],
+    4: ["", "누가 다녀갔습니까?", "아까 어르신이 다녀오셨어요.", ""],
+    5: ["", "오늘은… 뭘 했더라.", "조금이라도 남겨 두자.", ""],
+}
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000/"
 MODE = sys.argv[2] if len(sys.argv) > 2 else "all"
 SCREENSHOTS = os.environ.get("RT_SCREENSHOTS")
@@ -156,14 +163,22 @@ def recall(page, number, check=False):
     point(page, *CORE[number])
     expect(page.locator("#world")).to_have_attribute("inert", "")
     expect(page.locator("#hud button")).to_have_count(0)
-    for cut in range(1, 5):
-        live_art(page, CUT.format(number=number, cut=cut))
+    for cut, caption in enumerate(CAPTIONS[number], start=1):
+        path = CUT.format(number=number, cut=cut)
+        live_art(page, path)
+        page.wait_for_function("""([path, line]) => {
+          const frame = document.querySelector('.memory-cut:last-child');
+          const art = frame?.querySelector('img');
+          const subtitle = document.querySelector('#subtitle');
+          return art?.src.endsWith(path) && Number(getComputedStyle(frame).opacity) >= .55 &&
+            subtitle.textContent === line && subtitle.classList.contains('on') === Boolean(line);
+        }""", arg=[path, caption], timeout=7000)
         if check and number == 1 and cut == 1:
             point(page, *CORE[number])
             page.keyboard.press("Escape")
     expect(page.locator("#world")).not_to_have_attribute("inert", "", timeout=12000)
     duration = time.monotonic() - started
-    assert 8.7 <= duration < 12, duration
+    assert 16 <= duration < 21, duration
     say(page, "수첩에 기록해 주세요.")
     return duration
 
@@ -195,6 +210,14 @@ def record(page, mode, check=False, room=None):
             label(page, "기존 기록 유지").click()
         expect(page.get_by_role("alertdialog")).to_be_visible()
         label(page, "확인").click()
+    expect(page.get_by_text("새로운 기록이 없습니다.", exact=True)).to_be_visible()
+    expect(page.get_by_role("dialog", name="순찰 수첩")).to_be_visible()
+    expect(page.locator("#world")).to_have_attribute("inert", "")
+    expect(page.locator("#modal")).not_to_have_attribute("inert", "")
+    page.keyboard.press("Escape")
+    point(page, 80, 320)
+    expect(page.get_by_role("dialog", name="순찰 수첩")).to_be_visible()
+    label(page, "수첩 닫기").click()
     expect(page.locator("#modal")).not_to_be_visible()
     say(page, "기록을 마치셨습니다.")
 
@@ -210,7 +233,9 @@ def room_one(page, detailed=True):
         archive(page, "r01-detail")
         label(page, "닫기").click()
     enter(page, 1)
+    live_art(page, "cctv-room-01.png")
     if detailed:
+        point(page, 1796, 954)  # decorative ring on the cart in B
         click(page, "r01_cabinet")
         say(page, "보관할 물건이")
         compare(page, "beer-can.png")
@@ -246,17 +271,18 @@ def test_bad(page):
     bounds = stage(page).bounding_box()
     assert abs(bounds["width"] / bounds["height"] - 16/9) < 0.001
     assert bounds["y"] > 100
-    point(page, 569, 412)
-    say(page, "제자리에")
+    point(page, 1530, 933)
+    say(page, "아무 문제도 없군.")
     start = time.monotonic()
-    point(page, 572, 415)
+    point(page, 1533, 935)
     expect(page.locator("#world")).to_have_attribute("inert", "")
-    expect(page.locator("#subtitle")).not_to_contain_text("제자리에")
+    expect(page.locator("#subtitle")).not_to_contain_text("아무 문제도 없군.")
     expect(page.get_by_text("BAD ENDING", exact=True)).to_be_visible(timeout=20000)
     archive(page, "bad-card")
-    expect(label(page, "게임 시작")).to_be_enabled(timeout=20000)
+    expect(stage(page)).to_have_attribute("data-scene", "start", timeout=20000)
+    scene(page, "start")
     elapsed = time.monotonic() - start
-    assert 10 <= elapsed <= 17, elapsed
+    assert 17 <= elapsed <= 22, elapsed
     label(page, "설정").click()
     expect(page.get_by_role("slider", name="BGM 음량")).to_have_value("27")
     label(page, "닫기").click()
@@ -293,6 +319,11 @@ def complete(page, detailed):
         if room == 3:
             expect(page.locator(".clock-face")).to_have_attribute("aria-label", "11시 30분")
             compare(page, "cctv-room-03.png")
+        if room == 4 and detailed:
+            for footprint in [(405, 996), (893, 797), (1028, 757)]:
+                point(page, *footprint)
+                say(page, "아무 문제도 없군.")
+                expect(page.locator(".memory-cut")).to_have_count(0)
         durs.append(recall(page, room))
         if room == 3:
             compare(page, "cctv-room-03-updated.png")
