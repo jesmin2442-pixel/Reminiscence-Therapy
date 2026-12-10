@@ -72,13 +72,15 @@ for (const [room, items] of Object.entries(ROOM_ITEMS)) {
 
 for (const [scene, map] of Object.entries(WALK_MAPS)) {
   const points = [...OPENING_ITEMS[scene].map(item => item.at), map.spawn];
+  if (scene === 'guardTop') points.push([290, 800], [240, 555]);
   for (const start of points) {
     for (const end of points) {
       const route = findRoute(map, start, end);
       assert.deepEqual(route.at(-1), end);
       let from = start;
       for (const to of route) {
-        const steps = Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / 5));
+        const sampleDistance = scene === 'guardTop' ? .5 : 5;
+        const steps = Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / sampleDistance));
         for (let i = 0; i <= steps; i++) {
           const t = i / steps;
           assert(walkable(map, from.map((value, axis) => value + (to[axis] - value) * t)));

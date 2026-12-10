@@ -16,6 +16,8 @@ const HOME_PATHS = [...scenePaths(SCENES.home), PHYSICAL_NOTEBOOK.path, ...trave
 const TITLE_RETURN = '타이틀로 돌아가시겠어요? 현재 진행 중인 순찰은 저장되지 않습니다.';
 const HUD_PATHS = ['settings', 'notebook', 'cctv', 'close', 'volume', 'mute', 'check',
   'arrow-up', 'arrow-down', 'arrow-left', 'arrow-right'].map(png);
+const PATROL_FADE_OUT = 600;
+const PATROL_FADE_IN = 300;
 
 class Game {
   state = createSession();
@@ -302,9 +304,15 @@ class Game {
         this.ui.scene.append(hotspot(step.polygon, step.label, () => this.navigate(step.target),
           `door-${step.target}`, 'hotspot nav-hotspot'));
       }
-      if (step.plaque) this.ui.scene.append(at(el('span', 'door-label', step.label), step.plaque));
+      if (step.plaque) {
+        const [x, y, w, h] = step.plaque;
+        const plaque = at(el('span', 'door-plaque'), [x - w / 2, y - h / 2, w, h]);
+        plaque.setAttribute('aria-hidden', 'true');
+        plaque.append(el('span', 'door-label', step.label));
+        this.ui.scene.append(plaque);
+      }
       if (step.arrow) {
-        const arrow = icon(`arrow-${step.direction}`, step.label, () => this.navigate(step.target), 38);
+        const arrow = icon(`arrow-${step.direction}`, step.label, () => this.navigate(step.target), 38 * .45);
         arrow.classList.add('direction');
         arrow.dataset.action = `arrow-${step.target}`;
         this.ui.scene.append(at(arrow, step.arrow));
@@ -312,8 +320,8 @@ class Game {
     }
   }
 
-  async navigate(target) {
-    if (!this.canAct()) return;
+  async navigate(target, { fromDetail = false } = {}) {
+    if (fromDetail ? this.state.modal !== 'detail' || this.state.transitionLocked : !this.canAct()) return;
     const currentRoom = this.state.rooms[this.state.sceneId];
     if (currentRoom?.phase === 'recordPending') {
       this.ui.say(GUIDES.blocked);
@@ -324,17 +332,36 @@ class Game {
       return;
     }
     this.lock();
+    const detail = fromDetail ? this.ui.modal.firstElementChild : null;
+    if (detail) {
+      detail.inert = true;
+      this.audio.play('ui-click');
+    }
     await this.require(scenePaths(ROOMS[target]?.actual ?? SCENES[target]));
     this.audio.play('scene-transition');
     this.ui.guide('');
-    await this.ui.veil(.65, 100);
+    if (fromDetail) {
+      const blur = detail?.isConnected && !matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? detail.animate([{ filter: 'blur(0)' }, { filter: 'blur(6px)' }],
+          { duration: PATROL_FADE_OUT, easing: 'ease-in-out', fill: 'forwards' })
+        : null;
+      this.ui.curtain.style.backgroundColor = '#000';
+      await this.ui.veil(1, PATROL_FADE_OUT);
+      blur?.cancel();
+      this.state.modal = null;
+      this.ui.closeModal(true);
+      this.state.startedPatrol = true;
+    } else {
+      await this.ui.veil(.65, 100);
+    }
     this.state.sceneId = target;
     if (ROOMS[target] && this.state.rooms[target].phase === 'unvisited') {
       this.state.rooms[target].phase = 'searching';
     }
     const finalReturn = target === 'guard' && arriveGuard(this.state);
     this.renderScene();
-    await this.ui.veil(0, 100);
+    await this.ui.veil(0, fromDetail ? PATROL_FADE_IN : 100);
+    if (fromDetail) this.ui.curtain.style.backgroundColor = '';
     if (finalReturn) {
       await playTrue(this);
       return;
@@ -372,15 +399,11 @@ class Game {
   async cctv(id, detail) {
     if (!this.canAct() || activeRoom(this.state) !== id) return;
     this.lock();
+    if (detail) void this.images.warm(scenePaths(SCENES.h01));
     await this.require(scenePaths(referenceFor(this.state, id)));
     this.audio.play('cctv-select');
-    const modal = cameraDialog(this.state, id, detail, () => this.closeModal(), () => {
-      if (this.state.modal !== 'detail') return;
-      this.state.startedPatrol = true;
-      this.audio.play('ui-click');
-      this.closeModal(false);
-      this.navigate('h01');
-    });
+    const modal = cameraDialog(this.state, id, detail, () => this.closeModal(),
+      () => this.navigate('h01', { fromDetail: true }));
     this.audio.cameraOpen(true);
     this.openModal(detail ? 'detail' : 'compare', modal, { full: true });
   }

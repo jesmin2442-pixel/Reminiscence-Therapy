@@ -1,10 +1,10 @@
-import { WIDTH, HEIGHT, png } from './game-data.js';
-import { WALK_MAPS } from './hotspots.js';
+import { WIDTH, HEIGHT, SCENES, png } from './game-data.js';
+import { GUARD_SEAT, WALK_MAPS } from './hotspots.js';
 import { PICKUP, SIT, SPRITES } from './sprite-data.js';
-import { at, cropped, el } from './ui.js';
+import { at, cropped, el, image } from './ui.js';
 
 const CELL = 16;
-const MARGIN = 12;
+const FOOT_CLEARANCE = [12, 12];
 const COLUMNS = WIDTH / CELL;
 const ROWS = Math.floor(HEIGHT / CELL);
 const OFFSETS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
@@ -25,14 +25,38 @@ export function inside([x, y], polygon) {
   return hit;
 }
 
+const footOffsets = ([width, depth]) => [[0, 0], [width, 0], [-width, 0], [0, depth], [0, -depth]];
+
 export function walkable(map, [x, y]) {
-  return [[0, 0], [MARGIN, 0], [-MARGIN, 0], [0, MARGIN], [0, -MARGIN]].every(([dx, dy]) => {
+  return footOffsets(map.clearance ?? FOOT_CLEARANCE).every(([dx, dy]) => {
     const point = [x + dx, y + dy];
     return map.floor.some(poly => inside(point, poly)) && !map.obstacles.some(poly => inside(point, poly));
   });
 }
 
+function crossesOutline(x, y, dx, dy, polygon) {
+  for (let i = 0, previous = polygon.length - 1; i < polygon.length; previous = i++) {
+    const [ax, ay] = polygon[previous];
+    const [bx, by] = polygon[i];
+    const ex = bx - ax, ey = by - ay;
+    const det = dx * ey - dy * ex;
+    if (det === 0) continue;
+    const alongPath = ((ax - x) * ey - (ay - y) * ex) / det;
+    const alongEdge = ((ax - x) * dy - (ay - y) * dx) / det;
+    if (alongPath > 0 && alongPath < 1 && alongEdge >= 0 && alongEdge <= 1) return true;
+  }
+  return false;
+}
+
 function clearLine(map, from, to) {
+  if (map.floor.length === 1) {
+    // Exact edge checks keep simplified routes from grazing a furniture corner between samples.
+    if (!walkable(map, from) || !walkable(map, to)) return false;
+    const dx = to[0] - from[0], dy = to[1] - from[1];
+    const outlines = [...map.floor, ...map.obstacles];
+    return footOffsets(map.clearance ?? FOOT_CLEARANCE).every(([ox, oy]) =>
+      !outlines.some(poly => crossesOutline(from[0] + ox, from[1] + oy, dx, dy, poly)));
+  }
   const samples = Math.max(1, Math.ceil(distance(from, to) / 5));
   for (let index = 0; index <= samples; index++) {
     const t = index / samples;
@@ -124,6 +148,7 @@ export class Walker {
 
   constructor(sceneId, pictures, audio) {
     this.map = WALK_MAPS[sceneId];
+    this.height = this.map.actorHeight ?? 130;
     this.pos = [...this.map.spawn];
     this.audio = audio;
     this.node = el('div', 'actor');
@@ -132,8 +157,8 @@ export class Walker {
     this.idle();
   }
 
-  #show(key, make, position = this.pos) {
-    at(this.node, position);
+  #show(key, make) {
+    at(this.node, this.pos);
     if (this.#shown === key) return;
     if (!this.#frames.has(key)) this.#frames.set(key, make());
     this.node.lastElementChild?.matches('.art-crop') && this.node.lastElementChild.remove();
@@ -142,10 +167,11 @@ export class Walker {
   }
 
   #walkFrame(key) {
-    const [source, crop] = SPRITES[key];
+    const [source, crop, footX] = SPRITES[key];
     const [x0, y0, x1, y1] = crop;
-    const factor = 130 / (y1 - y0);
-    return at(cropped(png(key), source, crop, factor), [-(x1 - x0) * factor / 2, -130]);
+    const factor = this.height / (y1 - y0);
+    const anchorX = this.map.actorHeight ? footX : (x0 + x1) / 2;
+    return at(cropped(png(key), source, crop, factor), [(x0 - anchorX) * factor, -this.height]);
   }
 
   idle(direction = this.direction) {
@@ -154,17 +180,12 @@ export class Walker {
     this.#show(key, () => this.#walkFrame(key));
   }
 
-  pose(sheet, index, offset = [0, 0], rotation = 0) {
+  pose(sheet, index) {
     const { crop, anchor } = sheet.frames[index];
     const factor = sheet.factor;
-    this.#show(`${sheet.path}-${index}`, () => {
-      const x = (crop[0] - anchor[0]) * factor;
-      const y = (crop[1] - anchor[1]) * factor;
-      const node = at(cropped(sheet.path, sheet.source, crop, factor), [x, y]);
-      node.style.transformOrigin = `${-x}px ${-y}px`;
-      node.style.transform = `rotate(${rotation}deg)`;
-      return node;
-    }, [this.pos[0] + offset[0], this.pos[1] + offset[1]]);
+    this.#show(`${sheet.path}-${index}`, () => at(cropped(sheet.path, sheet.source, crop, factor), [
+      (crop[0] - anchor[0]) * factor, (crop[1] - anchor[1]) * factor,
+    ]));
   }
 
   cancel() {
@@ -243,11 +264,65 @@ export async function pickUp(game, walker, onLift) {
   walker.idle();
 }
 
+const clipOutline = (outline, x = 0, y = 0, scale = 1) =>
+  `polygon(${outline.map(([px, py]) => `${(px - x) * scale}px ${(py - y) * scale}px`).join(', ')})`;
+
+function seatPart(path, source, { crop, outline }, anchor, scale) {
+  const [x, y] = crop;
+  const left = (x - anchor[0]) * scale;
+  const top = (y - anchor[1]) * scale;
+  const part = at(cropped(path, source, crop, scale), [left, top]);
+  part.style.clipPath = clipOutline(outline, x, y, scale);
+  part.style.transformOrigin = `${-left}px ${-top}px`;
+  return part;
+}
+
 export async function sitDown(game, walker) {
+  const [backSize, backBounds] = SPRITES[SIT.back];
+  const scale = walker.height / (backBounds[3] - backBounds[1]);
+  const standing = seatPart(png(SIT.back), backSize, SIT.standingLegs, SIT.hip, scale);
+  const torso = seatPart(png(SIT.back), backSize, SIT.torso, SIT.hip, scale);
+  const seated = seatPart(SIT.path, SIT.source, SIT.seatLegs, SIT.seatLegs.anchor, scale);
+  const shadow = el('span', 'actor-shadow');
+  const pose = el('div', 'placed seat-pose');
+  pose.append(shadow, standing, seated, torso);
+  walker.node.replaceChildren(pose);
+  walker.node.after(...GUARD_SEAT.foreground.map(outline => {
+    const rim = image(SCENES.guardTop.background, 'scene-background chair-foreground');
+    rim.style.clipPath = clipOutline(outline);
+    return rim;
+  }));
+
+  const timing = { duration: 700, easing: 'ease-in-out', fill: 'forwards' };
+  const [footX, footY] = walker.pos;
+  const hipHeight = (backBounds[3] - SIT.hip[1]) * scale;
+  const translate = ([x, y]) => `translate(${x - footX}px, ${y - footY}px)`;
+  const movement = pose.animate([
+    { transform: translate([footX, footY - hipHeight]) },
+    { transform: translate([590, 424]), offset: .32 },
+    { transform: translate([487, 567]), offset: .76 },
+    { transform: translate(GUARD_SEAT.hip) },
+  ], timing);
+  torso.animate([
+    { transform: 'rotate(0) scaleY(1)' },
+    { transform: `rotate(${GUARD_SEAT.angle}deg) scaleY(.74)`, offset: .79 },
+    { transform: `rotate(${GUARD_SEAT.angle}deg) scaleY(.78)` },
+  ], timing);
+  standing.animate([
+    { opacity: 1, transform: 'rotate(0) scaleY(1)' },
+    { opacity: 1, transform: 'rotate(-12deg) scaleY(.78)', offset: .32 },
+    { opacity: 0, transform: 'rotate(-20deg) scaleY(.42)', offset: .71 },
+    { opacity: 0, transform: 'rotate(-20deg) scaleY(.42)' },
+  ], timing);
+  seated.style.transform = 'translate(21px, -29px) rotate(-142deg) scaleY(1.2)';
+  seated.animate([{ opacity: 0 }, { opacity: 0, offset: .40 }, { opacity: 1, offset: .78 }, { opacity: 1 }], timing);
+  shadow.animate([
+    { transform: `translateY(${hipHeight}px) scale(1.55, 1.4)`, opacity: .24 },
+    { transform: 'translate(-4px, -11px) rotate(33deg) scale(1.7, 1.9)', opacity: .34 },
+  ], timing);
   game.audio.play('cloth-rustle');
-  for (let i = 0; i < SIT.frames.length; i++) {
-    walker.pose(SIT, i, [-70 - i * 14, -30 - i * 12], -27);
-    if (i === 2) game.audio.play('chair-sit');
-    await game.wait(150);
-  }
+  await game.wait(525);
+  game.audio.play('chair-sit');
+  await movement.finished;
+  await game.wait(165);
 }

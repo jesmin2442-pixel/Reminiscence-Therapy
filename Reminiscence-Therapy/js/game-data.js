@@ -6,11 +6,15 @@ const thumb = name => `images/derived/cctv-thumbnails/${name}.webp`;
 const scene = (name, ...layers) => ({ background: png(name), layers });
 const aligned = name => ({ path: png(name), rect: [0, 0, WIDTH, HEIGHT] });
 
+// Original 3840 × 2160 pixels [528, 132, 3280, 1680), in logical units.
+export const GUARD_FRAME_SCALE = WIDTH / 1376;
+export const frameGuardPoint = ([x, y]) => [(x - 264) * GUARD_FRAME_SCALE, (y - 66) * GUARD_FRAME_SCALE];
+
 export const SCENES = {
   start: scene('start-screen-background'),
   home: scene('home-background-open-doors'),
   guardTop: scene('security-room-top-view'),
-  guard: scene('security-room-main'),
+  guard: scene('security-room-main-close'),
   h01: scene('hallway-01-main'),
   h02: scene('hallway-02-left'),
   h03: scene('hallway-03-right'),
@@ -54,7 +58,10 @@ export const ROOMS = {
     scene('room-05-records', aligned('memo-written')), scene('room-05-records', aligned('memo-blank'))),
 };
 
-export const RACK = { rect: [300, 153, 1254, 495], columns: 5, rows: 4 };
+export const RACK = {
+  rect: [...frameGuardPoint([300, 153]), 1254 * GUARD_FRAME_SCALE, 495 * GUARD_FRAME_SCALE],
+  columns: 5, rows: 4,
+};
 const ambientCameras = [1, 2, 3, 5, 7, 8, 9, 10, 11, 12, 14, 15, 16, 18, 19];
 const ambientSources = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 7, 11];
 export const AMBIENT_CAMERAS = Object.fromEntries(ambientCameras.map((cam, i) => [
