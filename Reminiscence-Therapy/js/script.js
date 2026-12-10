@@ -245,8 +245,7 @@ class Game {
       return;
     }
     const walker = this.walker;
-    if (!await walker.move(item.at) || !this.canAct() || walker !== this.walker) return;
-    walker.idle(item.face);
+    if (!await walker.move(item.at, { facing: item.face }) || !this.canAct() || walker !== this.walker) return;
     if (item.id === 'home_notebook') {
       this.lock();
       const pickup = { departureRequested: false };

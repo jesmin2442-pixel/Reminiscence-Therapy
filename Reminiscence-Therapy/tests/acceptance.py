@@ -130,7 +130,7 @@ def verify_home_revision(page):
     assert page.evaluate("window.guardArrivals") == 1
     say(page, "의자에 앉아 주세요.")
     click(page, "guard_chair")
-    scene(page, "guard")
+    scene(page, "guard", timeout=10000)
 
     label(page, "설정").click()
     label(page, "타이틀로 돌아가기").click()

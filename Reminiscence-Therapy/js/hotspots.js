@@ -167,6 +167,7 @@ export const HOME_ENTRANCE = {
 
 export const GUARD_SEAT = {
   hip: [445, 603],
+  feet: [522, 506],
   angle: 33,
   // The right armrest and lower backrest pass in front of the occupant.
   foreground: [

@@ -45,8 +45,8 @@ def stage(page):
     return page.locator("#stage")
 
 
-def scene(page, id):
-    expect(stage(page)).to_have_attribute("data-scene", id)
+def scene(page, id, timeout=5000):
+    expect(stage(page)).to_have_attribute("data-scene", id, timeout=timeout)
     expect(page.locator("#world")).not_to_have_attribute("inert", "")
 
 
@@ -124,7 +124,7 @@ def opening(page, check=False):
     scene(page, "guardTop")
     say(page, "의자에 앉아 주세요.")
     click(page, "guard_chair")
-    scene(page, "guard")
+    scene(page, "guard", timeout=10000)
     expect(page.locator(".monitor")).to_have_count(20)
     expect(page.locator(".monitor.active")).to_have_count(1)
 
@@ -282,7 +282,7 @@ def test_bad(page):
     expect(stage(page)).to_have_attribute("data-scene", "start", timeout=20000)
     scene(page, "start")
     elapsed = time.monotonic() - start
-    assert 17 <= elapsed <= 22, elapsed
+    assert 20 <= elapsed <= 26, elapsed
     label(page, "설정").click()
     expect(page.get_by_role("slider", name="BGM 음량")).to_have_value("27")
     label(page, "닫기").click()
@@ -346,10 +346,13 @@ def complete(page, detailed):
     archive(page, "true-dialogue")
     expect(page.get_by_text("TRUE ENDING", exact=True)).to_be_visible(timeout=15000)
     expect(page.get_by_text("본 게임은 치매로 인한", exact=False)).to_be_visible(timeout=10000)
+    expect(page.get_by_text("기획 • 이미지 • C346176_황민지_jesmin2442-pixel", exact=True)).to_be_visible()
+    expect(page.get_by_text("BGM 제공 • C346176_황민지_jesmin2442-pixel (Suno)", exact=True)).to_be_visible()
     archive(page, "true-card")
-    expect(label(page, "게임 시작")).to_be_enabled(timeout=18000)
+    expect(stage(page)).to_have_attribute("data-scene", "start", timeout=18000)
+    scene(page, "start")
     elapsed = time.monotonic() - start
-    assert 25 <= elapsed <= 43, elapsed
+    assert 46 <= elapsed <= 56, elapsed
     return durs, elapsed
 
 
