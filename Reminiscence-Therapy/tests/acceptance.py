@@ -7,7 +7,7 @@ import sys
 
 from playwright.sync_api import expect, sync_playwright
 
-from playthrough import archive, click, label, live_art, opening, point, say, stage
+from playthrough import archive, click, label, live_art, opening, point, say, scene, stage
 
 URL = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8000/"
 AUDIO_PROBE = """(() => {
@@ -52,6 +52,110 @@ def dimensions(page, width, height):
     assert math.isclose(bounds["height"], 1080 * scale, abs_tol=1)
     assert math.isclose(bounds["y"], (height - 1080 * scale) / 2, abs_tol=1)
     assert math.isclose(bounds["x"], (width - 1920 * scale) / 2, abs_tol=1)
+
+
+def assert_actor(page, x, y):
+    page.wait_for_function("""([x,y]) => {
+      const pos = document.querySelector('.actor')?.style;
+      return Math.abs(parseFloat(pos?.left) - x) < 2 && Math.abs(parseFloat(pos?.top) - y) < 2;
+    }""", arg=[x, y])
+
+
+def verify_home_reminders(page):
+    objects = [
+        (220, 1015), (528, 884), (1100, 970), (877, 120), (1285, 204),
+        (1405, 147), (1740, 1010), (1430, 1030), (1293, 729),
+    ]
+    subtitle = page.locator("#subtitle")
+    actor = page.locator(".actor")
+    position = actor.get_attribute("style")
+    clicks = len(objects) + 1
+    page.evaluate("""() => {
+      const subtitle = document.querySelector('#subtitle');
+      window.reminderReads = 0;
+      const observer = new MutationObserver(() => {
+        if (subtitle.textContent === '출근해야 됩니다') window.reminderReads++;
+      });
+      observer.observe(subtitle, {childList:true});
+      window.stopReminderObserver = () => observer.disconnect();
+    }""")
+    for i, coordinates in enumerate([*objects, objects[0]], 1):
+        point(page, *coordinates)
+        page.wait_for_function("(count) => window.reminderReads === count", arg=i)
+        expect(subtitle).to_have_text("출근해야 됩니다")
+    assert page.evaluate("window.reminderReads") == clicks
+    page.evaluate("window.stopReminderObserver()")
+    assert actor.get_attribute("style") == position
+
+
+def verify_home_revision(page):
+    door = (1868, 780)
+    label(page, "게임 시작").click()
+    scene(page, "home")
+    live_art(page, "home-background-open-doors.png")
+    page.wait_for_function("getComputedStyle(document.querySelector('#subtitle')).opacity === '1'")
+    assert page.locator("#subtitle").evaluate("""node => {
+      const style = getComputedStyle(node);
+      return style.color === 'rgb(255, 255, 255)' &&
+        style.backgroundColor === 'rgba(0, 0, 0, 0.7)' &&
+        style.padding === '23px 38px' && style.fontSize === '31px';
+    }""")
+    verify_home_reminders(page)
+    point(page, *door)
+    say(page, "아직 챙기실 물건이")
+    assert_actor(page, 571, 464)
+    page.evaluate("""() => {
+      window.guardArrivals = 0;
+      window.entranceClickedDuringPickup = false;
+      new MutationObserver(() => {
+        if (document.querySelector('#stage').dataset.scene === 'guardTop') window.guardArrivals++;
+      }).observe(document.querySelector('#stage'), {attributes:true,attributeFilter:['data-scene']});
+      window.addEventListener('click', () => {
+        if (document.querySelector('#world').inert &&
+            document.querySelector('#subtitle').textContent.includes('순찰 수첩을 챙겼습니다.')) {
+          window.entranceClickedDuringPickup = true;
+        }
+      });
+    }""")
+    click(page, "home_notebook")
+    page.wait_for_function("document.querySelector('#subtitle').textContent.includes('순찰 수첩을 챙겼습니다.')")
+    point(page, *door)
+    assert page.evaluate("window.entranceClickedDuringPickup"), "early click must occur during pickup lock"
+    scene(page, "guardTop")
+    assert page.evaluate("window.guardArrivals") == 1
+    say(page, "의자에 앉아 주세요.")
+    click(page, "guard_chair")
+    scene(page, "guard")
+
+    label(page, "설정").click()
+    label(page, "타이틀로 돌아가기").click()
+    label(page, "확인").click()
+    label(page, "게임 시작").click()
+    scene(page, "home")
+    click(page, "home_notebook")
+    say(page, "순찰 수첩을 챙겼습니다.")
+    scene(page, "home")
+    verify_home_reminders(page)
+    say(page, "순찰 수첩을 챙겼습니다.")
+    point(page, 323, 921)
+    assert_actor(page, 323, 921)
+    archive(page, "lower-opening-traversed")
+    dimensions(page, 1140, 850)
+    label(page, "설정").click()
+    label(page, "전체 화면").click()
+    page.wait_for_function("Boolean(document.fullscreenElement)")
+    label(page, "계속하기").click()
+    for _ in range(3):
+        point(page, *door)
+    page.wait_for_function("""() => {
+      const actor = document.querySelector('.actor');
+      return document.querySelector('#stage').dataset.scene === 'home' &&
+        parseFloat(actor?.style.left) > 370;
+    }""")
+    expect(stage(page)).to_have_attribute("data-scene", "guardTop", timeout=15000)
+    scene(page, "guardTop")
+    assert page.evaluate("window.guardArrivals") == 2
+    say(page, "의자에 앉아 주세요.")
 
 
 def main():
@@ -118,21 +222,22 @@ def main():
         label(page, "타이틀로 돌아가기").click()
         label(page, "확인").click()
         expect(label(page, "게임 시작")).to_be_enabled()
+        verify_home_revision(page)
 
         failure = browser.new_context(viewport={"width": 1100, "height": 750})
-        failure.route("**/images/home-background.png", lambda route: route.abort())
+        failure.route("**/images/home-background-open-doors.png", lambda route: route.abort())
         load = failure.new_page()
         load.goto(URL, wait_until="domcontentloaded")
         label(load, "게임 시작").click()
         expect(load.get_by_role("dialog", name="이미지 불러오기")).to_be_visible(timeout=18000)
-        failure.unroute("**/images/home-background.png")
+        failure.unroute("**/images/home-background-open-doors.png")
         label(load, "다시 불러오기").click()
-        live_art(load, "home-background.png")
+        live_art(load, "home-background-open-doors.png")
         expect(load.locator("#world")).not_to_have_attribute("inert", "")
         point(load, 310, 210)
         say(load, "이제 슬슬 나갈 시간이군.")
         print(f"Chromium {browser.version}: 1920×1080 at DPR 2, 4K CSS pixels, 1280×900, full screen, click alignment,"
-              " settings cancel/reset, audio start/gain/loop and failed image retry passed.")
+              "  settings cancel/reset, audio start/gain/loop, failed image retry, and two corrected front-door trips passed.")
         browser.close()
 
 

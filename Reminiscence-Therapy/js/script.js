@@ -4,11 +4,11 @@ import { cameraDialog, monitorRack, referenceFor } from './cctv.js';
 import { hospitalPaths, playBad, playTrue } from './ending.js';
 import { GUIDES, MEMORIES, PHYSICAL_NOTEBOOK, ROOMS, SCENES, png } from './game-data.js';
 import { activeRoom, arriveGuard, createSession, recordMemory } from './game-state.js';
-import { CLOCKS, OPENING_ITEMS } from './hotspots.js';
+import { CLOCKS, HOME_ENTRANCE, OPENING_ITEMS } from './hotspots.js';
 import { playMemory } from './memory.js';
 import { canEnter, navigationFor } from './navigation.js';
 import { confirmation, NOTEBOOK_CONFIRM, notebookPage } from './notebook.js';
-import { pickUp, sitDown, travelFrames, Walker } from './opening.js';
+import { inside, pickUp, sitDown, travelFrames, Walker } from './opening.js';
 import { roomControls, zoomDialog } from './patrol.js';
 import { artwork, at, button, clockFace, el, hotspot, icon, image, sceneArt, scenePoint, UI } from './ui.js';
 
@@ -27,12 +27,19 @@ class Game {
   cancelConfirmation = null;
   #warmId = 0;
   #bootstrap = true;
+  #pickup = null;
 
   constructor() {
     const enableAudio = () => this.audio.unlock();
     window.addEventListener('pointerdown', enableAudio, { capture: true, passive: true });
     window.addEventListener('keydown', enableAudio, { capture: true });
     this.ui.stage.addEventListener('keydown', event => this.onKey(event));
+    this.ui.stage.addEventListener('click', event => {
+      if (this.#pickup && this.state.hasNotebook &&
+          inside(scenePoint(event, this.ui.stage), HOME_ENTRANCE.polygon)) {
+        this.#pickup.departureRequested = true;
+      }
+    });
     this.ui.scene.addEventListener('click', event => {
       if (!this.canAct() || !this.walker || event.target !== this.ui.scene) return;
       this.walker.move(scenePoint(event, this.ui.stage));
@@ -236,10 +243,14 @@ class Game {
       return;
     }
     const walker = this.walker;
-    if (!await walker.move(item.at) || !this.canAct() || walker !== this.walker) return;
-    walker.idle(item.face);
+    if (item.at) {
+      if (!await walker.move(item.at) || !this.canAct() || walker !== this.walker) return;
+      walker.idle(item.face);
+    }
     if (item.id === 'home_notebook') {
       this.lock();
+      const pickup = { departureRequested: false };
+      this.#pickup = pickup;
       await pickUp(this, walker, () => {
         this.state.hasNotebook = true;
         this.ui.pictures.querySelector('.physical-notebook')?.remove();
@@ -247,7 +258,9 @@ class Game {
         this.updateHud(true);
         this.objective();
       });
+      this.#pickup = null;
       this.unlock();
+      if (pickup.departureRequested) await this.interactOpening(HOME_ENTRANCE);
       return;
     }
     if (item.id === 'home_door') {

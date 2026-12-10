@@ -54,7 +54,7 @@ def main():
         }""", {"pictures": pictures, "sounds": sounds})
         assert not errors, errors
         browser.close()
-    print(f"Chromium decoded {len(pngs)} original/reference PNGs, {len(thumbs)} WebP thumbnails, and {len(sounds)} sound files.")
+    print(f"Chromium decoded {len(pngs)} project/reference PNGs, {len(thumbs)} WebP thumbnails, and {len(sounds)} sound files.")
 
 
 if __name__ == "__main__":

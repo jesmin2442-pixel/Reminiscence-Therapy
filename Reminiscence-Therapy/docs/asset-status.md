@@ -10,7 +10,7 @@
 | 위치 | 관찰 및 적용 |
 |---|---|
 | 타이틀 | `start-screen-background.png`는 CCTV 경비실 구상 대신 소파·창문의 실내 원본이다. 남은 좌측 벽에 타이틀과 메뉴를 배치했다. |
-| 집 | 물리 수첩 알파 [2092,1462,2236,1572]는 원본 소파 앞 탁자에 맞는다. 오른쪽 위 문에 출발 판정을 둔다. 약통 대사는 협탁의 작은 통에 연결했다. TV/리모컨과 시계의 실물을 식별하기 어려워 `home_tv`, `home_clock`의 클릭 영역은 비워 두었다. 침실 하단 프레임 안쪽을 문의 통행 폭으로 적용했다. |
+| 집 | 물리 수첩 알파 [2092,1462,2236,1572]는 원본 소파 앞 탁자에 맞는다. 6번 참고 이미지에 표시된 오른쪽 벽의 현관문에 출발 판정을 둔다. 약통 대사는 협탁의 작은 통에 연결했다. TV/리모컨과 시계의 실물을 식별하기 어려워 `home_tv`, `home_clock`의 클릭 영역은 비워 두었다. 침실 하단과 집 왼쪽 아래의 지정된 문 두 곳을 편집한 파생 PNG를 오프닝과 Bad에서 사용한다. 원본 현관문은 파생 PNG에서도 픽셀이 동일하다. |
 | 경비실 랙 | 원본은 CRT 6×3. 랙 내부 논리 [300,153,1254,495]에 5×4 화면을 배치했다. CCTV의 채도와 노이즈 효과는 모니터 안과 확대·비교 화면에 적용한다. CAM18/19는 배경 07/11 재사용. |
 | R01 | A 원본의 캔은 선반에 있고 실제 B에도 카트 물기 원이 있다. A는 B 위에 분리 캔 PNG를 상판에 표시해 원이 캔 아래 일부 남도록 했다. 우측 벽은 글이 없는 금속판만 확인되어 일반 `r01_notice`와 그 확대를 비워 두었다. 대사는 데이터에 준비했다. |
 | R02 | 기존 A에 걸린 열쇠, B에는 책상 점검표 아래 반쯤 드러난 고리만 보인다. 원본 금속 부분만 정답으로 지정했다. 기존 달력 대사·확대는 실제 벽 체크리스트에, 서랍장 대사는 우측 서류장 하단 패널에 적용했다. 열쇠를 더 명확히 보여 주려면 사용자의 실제 장면 B 교체가 필요하다. |
@@ -92,7 +92,8 @@
 | `images/hallway-04-front.png` | 3840×2160 | RGB | — | used | H04 전체 |
 | `images/hallway-05-shared-office.png` | 3840×2160 | RGB | — | used | H05 전체 |
 | `images/hallway-06-security-return.png` | 3840×2160 | RGB | — | used | H06 전체 |
-| `images/home-background.png` | 3840×2160 | RGB | — | used | 집과 Bad 전체 |
+| `images/home-background.png` | 3840×2160 | RGB | — | original | 기존 집 배경 원본 보존 |
+| `images/home-background-open-doors.png` | 3840×2160 | RGB | — | derived | 오프닝 집과 Bad 전체. 내부 문 두 곳만 개방 |
 | `images/hospital-background.png` | 3840×2160 | RGB | — | used | True 첫 병실 전체 |
 | `images/hospital-lying-awake.png` | 1672×941 | RGBA | 0,0,1660,941 | alternative | 독립 환자 포즈. 원점 정렬 환자 PNG 두 장을 사용 |
 | `images/hospital-patient-eyes-closed.png` | 3840×2160 | RGBA | 497,412,1730,1688 | used | True 눈감음 원점 정렬 |
@@ -156,3 +157,8 @@
 | `images/wet-footprints.png` | 3840×2160 | RGBA | 595,1256,2179,2160 | alternative | R04 B 완성본에 이미 포함된 발자국. 대안 레이어의 자국 배치는 완성본과 조금 다름 |
 | `docs/references/building-route-reference.png` | 1502×1672 | RGBA | 0,0,1502,1672 | reference | 건물 동선 참고, H06은 v2.0 실제 원본에 따른 귀환 배경 |
 | `docs/references/home-layout-reference.png` | 1388×1180 | RGBA | 0,0,1388,1180 | reference | 집 구상 참고, 원본 배경을 이동 좌표의 기준으로 사용 |
+
+
+## 1차 수정의 집 배경
+
+`images/home-background-open-doors.png`는 `images/home-background.png`의 내부 문 두 곳을 원래 타일과 벽 끝에 맞춰 국소 편집한 3840×2160 RGB PNG다. 원본에서 달라진 98,460픽셀의 경계는 원본 좌표 [1022,1059]–[1562,1205]와 [495,1679]–[898,1777]이다. 이미지 전체에서 8,195,940픽셀이 원본과 동일하며 위 경계 밖은 모두 원본과 일치한다. 두 문을 제거한 뒤 바닥 이동 영역을 연결했으며 오른쪽 벽 현관문 자체에는 이미지 변경이 없다.

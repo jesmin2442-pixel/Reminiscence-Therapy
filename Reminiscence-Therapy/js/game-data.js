@@ -8,7 +8,7 @@ const aligned = name => ({ path: png(name), rect: [0, 0, WIDTH, HEIGHT] });
 
 export const SCENES = {
   start: scene('start-screen-background'),
-  home: scene('home-background'),
+  home: scene('home-background-open-doors'),
   guardTop: scene('security-room-top-view'),
   guard: scene('security-room-main'),
   h01: scene('hallway-01-main'),
