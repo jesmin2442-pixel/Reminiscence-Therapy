@@ -71,7 +71,7 @@ for (const [room, items] of Object.entries(ROOM_ITEMS)) {
 }
 
 for (const [scene, map] of Object.entries(WALK_MAPS)) {
-  const points = [...OPENING_ITEMS[scene].flatMap(item => item.at ? [item.at] : []), map.spawn];
+  const points = [...OPENING_ITEMS[scene].map(item => item.at), map.spawn];
   for (const start of points) {
     for (const end of points) {
       const route = findRoute(map, start, end);

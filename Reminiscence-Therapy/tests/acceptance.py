@@ -67,8 +67,8 @@ def verify_home_reminders(page):
         (1405, 147), (1740, 1010), (1430, 1030), (1293, 729),
     ]
     subtitle = page.locator("#subtitle")
-    actor = page.locator(".actor")
-    position = actor.get_attribute("style")
+    approaches = [(340, 930), (544, 846), (1080, 850), (862, 266), (1210, 278),
+                  (1410, 265), (1745, 942), (1460, 962), (1300, 641)]
     clicks = len(objects) + 1
     page.evaluate("""() => {
       const subtitle = document.querySelector('#subtitle');
@@ -79,13 +79,18 @@ def verify_home_reminders(page):
       observer.observe(subtitle, {childList:true});
       window.stopReminderObserver = () => observer.disconnect();
     }""")
-    for i, coordinates in enumerate([*objects, objects[0]], 1):
+    for i, (coordinates, approach) in enumerate(zip(
+        [*objects, objects[-1]], [*approaches, approaches[-1]]
+    ), 1):
         point(page, *coordinates)
         page.wait_for_function("(count) => window.reminderReads === count", arg=i)
         expect(subtitle).to_have_text("출근해야 됩니다")
+        assert page.locator(".actor").evaluate(
+            "(actor, [x,y]) => parseFloat(actor.style.left) === x && parseFloat(actor.style.top) === y",
+            list(approach),
+        )
     assert page.evaluate("window.reminderReads") == clicks
     page.evaluate("window.stopReminderObserver()")
-    assert actor.get_attribute("style") == position
 
 
 def verify_home_revision(page):
@@ -97,13 +102,13 @@ def verify_home_revision(page):
     assert page.locator("#subtitle").evaluate("""node => {
       const style = getComputedStyle(node);
       return style.color === 'rgb(255, 255, 255)' &&
-        style.backgroundColor === 'rgba(0, 0, 0, 0.7)' &&
+        style.backgroundColor === 'rgba(0, 0, 0, 0.5)' &&
         style.padding === '23px 38px' && style.fontSize === '31px';
     }""")
-    verify_home_reminders(page)
     point(page, *door)
     say(page, "아직 챙기실 물건이")
     assert_actor(page, 571, 464)
+    verify_home_reminders(page)
     page.evaluate("""() => {
       window.guardArrivals = 0;
       window.entranceClickedDuringPickup = false;
