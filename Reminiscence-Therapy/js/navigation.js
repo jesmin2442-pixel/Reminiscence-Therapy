@@ -4,7 +4,7 @@ import { DOORS, ROOM_DOORS } from './hotspots.js';
 export function navigationFor(sceneId) {
   if (ROOMS[sceneId]) {
     const room = ROOMS[sceneId];
-    const items = [{ target: room.exit, label: '복도로 돌아가기', direction: 'down', arrow: [960, 1016] }];
+    const items = [{ target: room.exit, label: '복도로 돌아가기', direction: 'down' }];
     if (ROOM_DOORS[sceneId]) items.push({ target: room.exit, polygon: ROOM_DOORS[sceneId], label: '복도로 돌아가기' });
     return items;
   }

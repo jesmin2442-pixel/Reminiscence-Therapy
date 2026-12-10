@@ -125,11 +125,36 @@ p, h1, h2, h3 { margin: 0; word-break: keep-all; overflow-wrap: break-word; }
 #hud .icon-button:hover .art-crop { filter: brightness(1.13); }
 #hud .icon-button:active .art-crop { filter: brightness(.93); }
 .icon-button.direction {
+  --navigation-inset: 45px;
   position: absolute;
+  top: 50%;
+  left: 50%;
   translate: -50% -50%;
   background: transparent;
   border: 0;
   box-shadow: none;
+}
+.direction[data-direction="up"] { top: var(--navigation-inset); }
+.direction[data-direction="down"] { top: calc(100% - var(--navigation-inset)); --arrow-angle: 180deg; }
+.direction[data-direction="left"] { left: var(--navigation-inset); --arrow-angle: -90deg; }
+.direction[data-direction="right"] { left: calc(100% - var(--navigation-inset)); --arrow-angle: 90deg; }
+.direction::before, .direction::after {
+  content: "";
+  grid-area: 1 / 1;
+  /* 18.81px × 1.12 with the former artwork's 1166:1137 aspect ratio. */
+  width: 21.0672px;
+  aspect-ratio: 1166 / 1137;
+  rotate: var(--arrow-angle, 0deg);
+  pointer-events: none;
+}
+.direction::before {
+  background: #fff;
+  clip-path: polygon(50% 0, 100% 56%, 71% 56%, 71% 100%, 29% 100%, 29% 56%, 0 56%);
+}
+.direction::after {
+  background: #0c0c0c;
+  clip-path: polygon(50% 10.45%, 84.37% 48.94%, 64.12% 48.94%, 64.12% 92.94%,
+    35.88% 92.94%, 35.88% 48.94%, 15.63% 48.94%);
 }
 .button {
   display: inline-flex;

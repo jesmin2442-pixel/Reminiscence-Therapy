@@ -119,36 +119,36 @@ export const ABSENT_ITEMS = {
 
 // Plaques use their label center and the size of the neighboring hover area.
 const door = (target, label, polygon, plaque) => ({ target, label, polygon, plaque });
-const arrow = (target, label, direction, x, y) => ({ target, label, direction, arrow: [x, y] });
+const arrow = (target, label, direction) => ({ target, label, direction });
 export const DOORS = {
   h01: [
-    arrow('h02', '왼쪽 복도', 'left', 192, 808),
-    arrow('h03', '오른쪽 복도', 'right', 1726, 808),
+    arrow('h02', '왼쪽 복도', 'left'),
+    arrow('h03', '오른쪽 복도', 'right'),
     { ...door('h04', '정면 복도', rect(913, 425, 100, 175), [1027, 487, 28, 35]),
-      direction: 'up', arrow: [961, 688] },
-    arrow('h06', '경비실 방향', 'down', 960, 1016),
+      direction: 'up' },
+    arrow('h06', '경비실 방향', 'down'),
   ],
   h02: [
     door('r02', '직원실', [[320, 39], [570, 218], [570, 1023], [505, 1080], [320, 1080]], [607, 391, 64, 90]),
     door('h05', '공용 사무실', rect(858, 356, 220, 412), [1112, 455, 64, 64]),
-    arrow('h01', '메인 복도로 돌아가기', 'down', 960, 1016),
+    arrow('h01', '메인 복도로 돌아가기', 'down'),
   ],
   h03: [
     door('r03', '직원 휴게실', rect(858, 356, 220, 412), [1114, 455, 66, 64]),
-    arrow('h01', '메인 복도로 돌아가기', 'down', 960, 1016),
+    arrow('h01', '메인 복도로 돌아가기', 'down'),
   ],
   h04: [
     door('r04', '건물 관리실', [[1146, 217], [1483, 55], [1483, 969], [1146, 872]], [1567, 335, 132, 126]),
-    arrow('h01', '메인 복도로 돌아가기', 'down', 960, 1016),
+    arrow('h01', '메인 복도로 돌아가기', 'down'),
   ],
   h05: [
     door('r01', '물품 보관실', rect(323, 200, 352, 574), [735, 372, 108, 76]),
     door('r05', '서류 기록실', rect(1047, 244, 282, 565), [1402, 372, 108, 76]),
-    arrow('h02', '왼쪽 복도로 돌아가기', 'down', 960, 1016),
+    arrow('h02', '왼쪽 복도로 돌아가기', 'down'),
   ],
   h06: [
     door('guard', '경비실', rect(908, 388, 120, 233), [1055, 464, 48, 40]),
-    arrow('h01', '메인 복도로 돌아가기', 'down', 960, 1016),
+    arrow('h01', '메인 복도로 돌아가기', 'down'),
   ],
 };
 

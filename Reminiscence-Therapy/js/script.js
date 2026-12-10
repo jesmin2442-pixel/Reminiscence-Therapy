@@ -14,8 +14,7 @@ import { artwork, at, button, clockFace, el, hotspot, icon, image, sceneArt, sce
 
 const HOME_PATHS = [...scenePaths(SCENES.home), PHYSICAL_NOTEBOOK.path, ...travelFrames];
 const TITLE_RETURN = '타이틀로 돌아가시겠어요? 현재 진행 중인 순찰은 저장되지 않습니다.';
-const HUD_PATHS = ['settings', 'notebook', 'cctv', 'close', 'volume', 'mute', 'check',
-  'arrow-up', 'arrow-down', 'arrow-left', 'arrow-right'].map(png);
+const HUD_PATHS = ['settings', 'notebook', 'cctv', 'close', 'volume', 'mute', 'check'].map(png);
 const PATROL_FADE_OUT = 600;
 const PATROL_FADE_IN = 300;
 
@@ -310,11 +309,13 @@ class Game {
         plaque.append(el('span', 'door-label', step.label));
         this.ui.scene.append(plaque);
       }
-      if (step.arrow) {
-        const arrow = icon(`arrow-${step.direction}`, step.label, () => this.navigate(step.target), 18.81);
-        arrow.classList.add('direction');
+      if (step.direction) {
+        const arrow = button('', () => this.navigate(step.target), 'icon-button direction');
+        arrow.setAttribute('aria-label', step.label);
+        arrow.title = step.label;
+        arrow.dataset.direction = step.direction;
         arrow.dataset.action = `arrow-${step.target}`;
-        this.ui.scene.append(at(arrow, step.arrow));
+        this.ui.scene.append(arrow);
       }
     }
   }
