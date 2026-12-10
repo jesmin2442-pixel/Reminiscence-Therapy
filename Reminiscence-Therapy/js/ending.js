@@ -99,7 +99,7 @@ export async function playTrue(game) {
     el('span', '', '기획 • 이미지 • C346176_황민지_jesmin2442-pixel'),
     el('span', '', 'BGM 제공 • C346176_황민지_jesmin2442-pixel (Suno)'),
   );
-  panel.append(el('p', '', ENDINGS.disclaimer), credits);
+  panel.append(...ENDINGS.disclaimer.map(text => el('p', '', text)), credits);
   await game.wait(8100);
   game.audio.music(null, { fade: .65 });
   await game.ui.veil(1, 680);
