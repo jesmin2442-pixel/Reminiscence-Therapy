@@ -8,7 +8,7 @@ import { CLOCKS, HOME_ENTRANCE, OPENING_ITEMS } from './hotspots.js';
 import { playMemory } from './memory.js';
 import { canEnter, navigationFor } from './navigation.js';
 import { confirmation, NOTEBOOK_CONFIRM, notebookPage } from './notebook.js';
-import { inside, pickUp, sitDown, travelFrames, Walker } from './opening.js';
+import { inside, pickUp, travelFrames, Walker } from './opening.js';
 import { roomControls, zoomDialog } from './patrol.js';
 import { artwork, at, button, clockFace, el, hotspot, icon, image, sceneArt, scenePoint, UI } from './ui.js';
 
@@ -280,10 +280,9 @@ class Game {
     }
     if (item.id === 'guard_chair') {
       this.lock();
-      await this.require(scenePaths(SCENES.guard));
-      await sitDown(this, walker);
       this.ui.guide('');
-      await this.ui.veil(.91, 400);
+      this.audio.play('chair-sit');
+      await Promise.all([this.ui.veil(1, 400), this.require(scenePaths(SCENES.guard))]);
       this.state.sceneId = 'guard';
       this.state.phase = 'patrol';
       this.renderScene();
@@ -385,7 +384,10 @@ class Game {
       this.warm([...exits.flatMap(scenePaths), ...(ending ? hospitalPaths() : [])]);
       return;
     }
-    if (current === 'guard') this.audio.warmMusic('memory');
+    if (current === 'guard') {
+      this.audio.warmMusic('memory');
+      this.audio.warm(memory.cuts.map(cut => cut.sound).filter(Boolean));
+    }
     this.warm([
       ...scenePaths(referenceFor(this.state, id)),
       ...exits.flatMap(scenePaths),

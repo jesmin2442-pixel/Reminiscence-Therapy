@@ -1,7 +1,7 @@
-import { WIDTH, HEIGHT, SCENES, png } from './game-data.js';
-import { GUARD_SEAT, WALK_MAPS } from './hotspots.js';
-import { GUARD_ORIGIN, GUARD_STANDING_HEIGHT, PICKUP, SIT, SPRITES } from './sprite-data.js';
-import { at, cropped, el, image } from './ui.js';
+import { WIDTH, HEIGHT, png } from './game-data.js';
+import { WALK_MAPS } from './hotspots.js';
+import { GUARD_ORIGIN, GUARD_STANDING_HEIGHT, PICKUP, SPRITES } from './sprite-data.js';
+import { at, cropped, el } from './ui.js';
 
 const CELL = 16;
 const FOOT_CLEARANCE = [12, 12];
@@ -24,7 +24,6 @@ export const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const mix = (from, to, t) => from + (to - from) * t;
 const mixPoint = (from, to, t) => [mix(from[0], to[0], t), mix(from[1], to[1], t)];
-const smooth = t => t * t * (3 - 2 * t);
 const angleDelta = (target, heading) => Math.atan2(Math.sin(target - heading), Math.cos(target - heading));
 const headingFor = (from, to) => Math.atan2(to[1] - from[1], to[0] - from[0]);
 const facingAngle = direction => DIRECTIONS.indexOf(direction) * QUARTER_TURN;
@@ -365,98 +364,4 @@ export async function pickUp(game, walker, onLift, extraMs = 0) {
     await game.wait((i === 0 ? 120 : 155) + extraPerFrame);
   }
   walker.idle();
-}
-
-const clipOutline = (outline, x = 0, y = 0, scale = 1) =>
-  `polygon(${outline.map(([px, py]) => `${(px - x) * scale}px ${(py - y) * scale}px`).join(', ')})`;
-
-function seatPart({ crop, outline }, anchor, scale) {
-  const [source] = SPRITES[SIT.back];
-  const [x, y] = crop;
-  const left = (x - anchor[0]) * scale;
-  const top = (y - anchor[1]) * scale;
-  const part = at(cropped(png(SIT.back), source, crop, scale), [left, top]);
-  part.style.clipPath = clipOutline(outline, x, y, scale);
-  part.style.transformOrigin = `${-left}px ${-top}px`;
-  return part;
-}
-
-function projectKnee(hip, feet, thigh, shin) {
-  const dx = feet[0] - hip[0], dy = feet[1] - hip[1];
-  const span = Math.max(.01, Math.hypot(dx, dy));
-  const along = Math.min(thigh, (thigh ** 2 - shin ** 2 + span ** 2) / (2 * span));
-  // Most of the knee bend is into the overhead view and only part projects sideways.
-  const bend = .58 * Math.sqrt(Math.max(0, thigh ** 2 - along ** 2));
-  return [hip[0] + (dx * along + dy * bend) / span, hip[1] + (dy * along - dx * bend) / span];
-}
-
-function placeLimb(node, hip, start, end, restLength) {
-  const dx = end[0] - start[0], dy = end[1] - start[1];
-  const angle = Math.atan2(-dx, dy);
-  const scale = Math.hypot(dx, dy) / restLength;
-  node.style.transform = `translate(${start[0] - hip[0]}px, ${start[1] - hip[1]}px) rotate(${angle}rad) scaleY(${scale})`;
-}
-
-export async function sitDown(game, walker) {
-  const scale = walker.scale;
-  const torso = seatPart(SIT.torso, SIT.hip, scale);
-  const thigh = seatPart({ crop: SIT.legs.thigh, outline: SIT.legs.outline }, SIT.hip, scale);
-  const shin = seatPart({ crop: SIT.legs.shin, outline: SIT.legs.outline }, SIT.knee, scale);
-  const shadow = el('span', 'actor-shadow');
-  const pose = el('div', 'placed seat-pose');
-  pose.append(shadow, thigh, shin, torso);
-
-  const [x, y] = walker.pos;
-  const hipAtStart = [x + (SIT.hip[0] - GUARD_ORIGIN[0]) * scale, y + (SIT.hip[1] - GUARD_ORIGIN[1]) * scale];
-  const feetAtStart = [hipAtStart[0], y];
-  const thighLength = (SIT.knee[1] - SIT.hip[1]) * scale;
-  const shinLength = (GUARD_ORIGIN[1] - SIT.knee[1]) * scale;
-  const duration = 1000;
-
-  const draw = progress => {
-    const lower = smooth(clamp((progress - .06) / .94, 0, 1));
-    const step = smooth(clamp((progress - .16) / .64, 0, 1));
-    const turn = smooth(clamp(progress / .58, 0, 1));
-    const hip = mixPoint(hipAtStart, GUARD_SEAT.hip, lower);
-    const ground = mixPoint(feetAtStart, GUARD_SEAT.feet, step);
-    const feet = [ground[0], ground[1] - 4 * Math.sin(Math.PI * step)];
-    // The thighs are less foreshortened as they come level with the seat.
-    const projection = 1 + .20 * lower;
-    const knee = projectKnee(hip, feet, thighLength * projection, shinLength * projection);
-    pose.style.transform = `translate(${hip[0] - x}px, ${hip[1] - y}px)`;
-    torso.style.transform = `rotate(${GUARD_SEAT.angle * turn}deg) scaleY(${mix(1, .78, lower)})`;
-    placeLimb(thigh, hip, hip, knee, thighLength);
-    placeLimb(shin, hip, knee, feet, shinLength);
-
-    const contact = smooth(clamp((progress - .66) / .34, 0, 1));
-    const shade = mixPoint([ground[0] - hip[0], ground[1] - hip[1]], [-4, -11], contact);
-    shadow.style.transform = `translate(${shade[0]}px, ${shade[1]}px) rotate(${33 * contact}deg) scale(1.55, ${mix(1.4, 1.9, contact)})`;
-    shadow.style.opacity = mix(.24, .34, contact);
-  };
-
-  draw(0);
-  walker.node.replaceChildren(pose);
-  walker.node.after(...GUARD_SEAT.foreground.map(outline => {
-    const rim = image(SCENES.guardTop.background, 'scene-background chair-foreground');
-    rim.style.clipPath = clipOutline(outline);
-    return rim;
-  }));
-
-  game.audio.play('cloth-rustle');
-  await new Promise(resolve => {
-    let start;
-    const animate = now => {
-      start ??= now;
-      const progress = Math.min(1, (now - start) / duration);
-      draw(progress);
-      if (progress < 1) {
-        requestAnimationFrame(animate);
-      } else {
-        game.audio.play('chair-sit');
-        resolve();
-      }
-    };
-    requestAnimationFrame(animate);
-  });
-  await game.wait(220);
 }

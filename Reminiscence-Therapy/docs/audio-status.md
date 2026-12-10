@@ -13,14 +13,14 @@ BGM 3곡은 사용자가 제공한 Suno MP3다. 아래 길이는 ffprobe의 원�
 | `audio/ambient/room-base.ogg` | vorbis | 24.000 | 자체 합성 | 순찰 방 기저 환기음 24초 루프 |
 | `audio/bgm/ending-theme.mp3` | mp3 | 168.072 | 사용자 제공 | True 병실부터 엔딩 카드까지 낮은 음량, 1.1초 상승 |
 | `audio/bgm/main-theme.mp3` | mp3 | 184.392 | 사용자 제공 | 시작과 집 루프, Bad 처음부터 저음량. 경비실 도착 때 1.1초 감쇠 |
-| `audio/bgm/memory-theme.mp3` | mp3 | 143.640 | 사용자 제공 | 각 회상 처음 0초부터 9초 구간. 진입 0.27초 상승 후 8초부터 0.87초 감쇠 |
+| `audio/bgm/memory-theme.mp3` | mp3 | 143.640 | 사용자 제공 | 15초 회상의 시작부터 한 번 재생. 270ms 상승, 14초부터 870ms 감쇠 |
 | `audio/sfx/bad-fade.ogg` | vorbis | 0.865 | 자체 합성 | 네 번째 조사 후 입력 잠금 및 암전 |
 | `audio/sfx/can-lift.ogg` | vorbis | 0.301 | 자체 합성 | m01 마지막 컷 |
 | `audio/sfx/cctv-noise.ogg` | vorbis | 0.202 | 자체 합성 | 경비실 모니터 또는 CCTV 확대에서 15~30초 간격 |
 | `audio/sfx/cctv-select.ogg` | vorbis | 0.130 | 자체 합성 | Detail·Compare 열기 |
-| `audio/sfx/chair-sit.ogg` | vorbis | 0.430 | 자체 합성 · 임시 생활음 | 경비실 착석 세 번째 포즈 |
+| `audio/sfx/chair-sit.ogg` | vorbis | 0.430 | 자체 합성 · 임시 생활음 | 의자에 도착한 뒤 400ms 암전과 함께 한 번 |
 | `audio/sfx/clock-tick.ogg` | vorbis | 0.072 | 자체 합성 | 집·경비실·R02·R03의 약한 초침, m03·m05 일부 컷 |
-| `audio/sfx/cloth-rustle.ogg` | vorbis | 0.340 | 자체 합성 · 임시 생활음 | 착석 및 Bad의 출발 전 옷 스침 |
+| `audio/sfx/cloth-rustle.ogg` | vorbis | 0.340 | 자체 합성 · 임시 생활음 | Bad에서 출발 전 옷 스침 |
 | `audio/sfx/door-handle.ogg` | vorbis | 0.250 | 자체 합성 · 임시 생활음 | 현관문 접근 성공 또는 Bad 반복 |
 | `audio/sfx/door-open.ogg` | vorbis | 0.610 | 자체 합성 · 임시 생활음 | 현관 래치 뒤, 출근과 Bad 반복에서 동일 소리 |
 | `audio/sfx/fluorescent-hum.ogg` | vorbis | 10.000 | 자체 합성 | 복도·순찰 방 공통 반복 |

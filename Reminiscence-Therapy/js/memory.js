@@ -1,72 +1,85 @@
 import { scenePaths } from './assets.js';
-import { GUIDES, MEMORIES, ROOMS } from './game-data.js';
+import { GUIDES, MEMORIES, MEMORY_DURATION, ROOMS } from './game-data.js';
 import { activeRoom, finishMemory } from './game-state.js';
 import { el, sceneArt } from './ui.js';
-
-const HALF_DISSOLVE = 280;
-
-function fadeCut(frame, from, to) {
-  return frame.animate({ opacity: [from, to] }, { duration: HALF_DISSOLVE, fill: 'forwards' });
-}
 
 export async function playMemory(game) {
   const id = activeRoom(game.state);
   const memory = MEMORIES[ROOMS[id].memoryId];
   game.lockedView();
   await game.require(memory.cuts.flatMap(cut => scenePaths(cut.scene)));
+
+  const startedAt = performance.now();
+  const timeLeft = at => Math.max(0, startedAt + at - performance.now());
+  const waitUntil = at => game.wait(timeLeft(at));
+  const pictures = game.ui.pictures;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const blur = (from, to, duration) => reducedMotion ? null : pictures.animate({
+    filter: [`blur(${from}px)`, `blur(${to}px)`],
+  }, { duration, fill: 'both', easing: 'ease-in-out' });
+
   game.audio.setMode('memory', memory.ambient);
   game.audio.music('memory', { fade: .27, restart: true });
   game.audio.play('memory-transition');
-  const pictures = game.ui.pictures;
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const blur = reducedMotion ? null : pictures.animate({ filter: ['blur(0px)', 'blur(5px)'] },
-    { duration: 1000, fill: 'forwards' });
-  await game.ui.veil(.58, 1000);
-  blur?.cancel();
+  const entryAt = memory.cuts[0].start;
+  const entryBlur = blur(0, 5, timeLeft(entryAt));
+  await game.ui.veil(.58, timeLeft(entryAt));
+
   let previous = null;
   for (const [index, cut] of memory.cuts.entries()) {
+    const { type, duration } = cut.transition;
+    const fadeAt = type === 'dissolve' ? cut.start - duration / 2 : cut.start;
+    await waitUntil(fadeAt);
     const frame = el('div', 'layer memory-cut');
     frame.append(...sceneArt(cut.scene));
-    if (!reducedMotion) {
-      const side = index % 2 ? -1 : 1;
-      frame.animate({ transform: [
-        `translate(${-6 * side}px, 3px) scale(1.025)`,
-        `translate(${7 * side}px, -4px) scale(1.052)`,
-      ] }, { duration: cut.duration + 2 * HALF_DISSOLVE, fill: 'both', easing: 'ease-in-out' });
+    if (!reducedMotion && cut.motion) {
+      const outgoingHalf = (memory.cuts[index + 1]?.transition.duration ?? 0) / 2;
+      const transform = cut.motion.map(([x, y, zoom]) => `translate(${x}px, ${y}px) scale(${zoom})`);
+      const motion = frame.animate({ transform }, {
+        duration: cut.end + outgoingHalf - fadeAt, fill: 'both', easing: 'ease-in-out',
+      });
+      motion.startTime = startedAt + fadeAt;
     }
-    let fade = null;
-    if (previous) {
+
+    let dissolve = null;
+    if (type === 'dissolve') {
       pictures.append(frame);
-      fade = fadeCut(frame, 0, .5);
-      await fade.finished;
+      dissolve = frame.animate({ opacity: [0, 1] }, { duration, fill: 'both' });
+      dissolve.startTime = startedAt + fadeAt;
+      await waitUntil(cut.start);
     } else {
       pictures.replaceChildren(frame);
+      entryBlur?.cancel();
     }
-    // Switch the spoken cue at the same moment the incoming picture takes over.
-    const cueTime = performance.now();
-    game.ui.caption(cut.line);
+
+    // Both lines share the shot's cue, at the center of an overlapping dissolve.
+    game.ui.caption(cut.lines.map(line => line.text).join('\n'));
     game.audio.play(cut.sound);
-    if (fade) {
-      const reveal = fadeCut(frame, .5, 1);
-      fade.cancel();
-      await reveal.finished;
+    if (dissolve) {
+      await dissolve.finished;
       previous.remove();
-      reveal.cancel();
+      dissolve.cancel();
     } else {
-      await game.ui.veil(0, 420);
+      await game.ui.veil(0, timeLeft(cut.start + duration));
     }
     previous = frame;
-    const overlap = index < memory.cuts.length - 1 ? HALF_DISSOLVE : 0;
-    await game.wait(Math.max(0, cut.duration - overlap - (performance.now() - cueTime)));
   }
+
+  const returnAt = memory.cuts.at(-1).end;
+  const swapAt = returnAt + 430;
+  await waitUntil(returnAt);
   game.ui.caption('');
   game.audio.music(null, { fade: .87 });
   game.audio.play('memory-transition');
-  await game.ui.veil(.74, 430);
+  const departureBlur = blur(0, 5, timeLeft(swapAt));
+  await game.ui.veil(.74, timeLeft(swapAt));
   finishMemory(game.state);
   game.renderScene();
   game.ui.guide('');
-  await game.ui.veil(0, 570);
+  departureBlur?.cancel();
+  const arrivalBlur = blur(5, 0, timeLeft(MEMORY_DURATION));
+  await game.ui.veil(0, timeLeft(MEMORY_DURATION));
+  arrivalBlur?.cancel();
   game.unlock();
   game.ui.guide(GUIDES.pending, true);
   if (id === 'r03') game.ui.say(GUIDES.newBottle, 2200);
