@@ -82,5 +82,4 @@ export async function playMemory(game) {
   arrivalBlur?.cancel();
   game.unlock();
   game.ui.guide(GUIDES.pending, true);
-  if (id === 'r03') game.ui.say(GUIDES.newBottle, 2200);
 }

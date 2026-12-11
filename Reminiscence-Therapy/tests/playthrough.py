@@ -35,7 +35,7 @@ CAPTIONS = {
     2: ["혹시 열쇠 못 봤니?\n분명 여기 뒀는데…", "후...\n아까 거실에 두셨어요.",
         "내가…?\n그래...그렇구나...내가...", "아버지..후...\n지긋지긋해요...이제는"],
     3: ["물통을 갈아야겠군.\n읏차...!", "어... 왜? 물이 차 있지?\n...",
-        "아...이미 교체를 했다고 노트에 적혀있네...\n뭐지..?", "내가...언제?\n..."],
+        "아...이미 교체를 했다고 노트에 적혀있네...\n뭐지..?", ""],
     4: ["오늘도 힘든 하루가 되겠어\n후...", "발자국? 누구지?\n혹시 누가 다녀갔습니까?",
         "아까 어르신이 다녀오셨어요.\n네?", "또 내가...?\n언제...?"],
     5: ["", "오늘은… 뭘 했더라.\n요즘 자꾸 기억이 안 나네...",
@@ -184,7 +184,8 @@ def recall(page, number, check=False):
     expect(page.locator("#world")).not_to_have_attribute("inert", "", timeout=12000)
     duration = time.monotonic() - started
     assert 14.9 <= duration < 16.0, duration
-    say(page, "수첩에 기록해 주세요.")
+    caption = page.locator("#subtitle").text_content()
+    assert caption == "순찰을 완료하셨습니다. 수첩에 기록해 주세요.", caption
     return duration
 
 
